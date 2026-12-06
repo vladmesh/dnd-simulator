@@ -13,6 +13,7 @@ from dnd_simulator.core.turn_budget import TurnBudget
 from dnd_simulator.layers.entities.models import Npc
 from dnd_simulator.llm.brain import LlmBrain, _action_from_tool_call, _combat_awareness_to_dict
 from dnd_simulator.llm.client import LlmClient, LlmResponse
+from dnd_simulator.rules.rule_brain import RuleBrain
 
 
 @pytest.fixture
@@ -36,7 +37,7 @@ def test_non_character_idles_without_consulting_llm(combat_awareness: CombatAwar
     creature = Creature(id="wolf", name="Wolf", location_id="arena")
     llm = MagicMock(spec=LlmClient)
 
-    action = LlmBrain(llm).choose_action(creature, combat_awareness, [])
+    action = LlmBrain(llm, fallback=RuleBrain()).choose_action(creature, combat_awareness, [])
 
     assert action == Action(name=ActionType.IDLE)
     llm.generate_with_tools.assert_not_called()
@@ -49,7 +50,9 @@ def test_reaction_skips_without_options_or_tool_call(*, has_options: bool) -> No
     llm.generate_with_tools.return_value = LlmResponse(text="I will wait.", tool_call=None, raw_message=None)
     options = [ReactionOption(ActionType.OPPORTUNITY_ATTACK, "Strike", {"target_id": "thief"})] if has_options else []
 
-    action = LlmBrain(llm).choose_reaction(npc, ReactionTrigger(TriggerType.LEAVING_REACH, "thief"), options)
+    action = LlmBrain(llm, fallback=RuleBrain()).choose_reaction(
+        npc, ReactionTrigger(TriggerType.LEAVING_REACH, "thief"), options
+    )
 
     assert action is SKIP
     assert npc.inner_self is not None

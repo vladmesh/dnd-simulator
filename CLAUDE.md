@@ -202,6 +202,8 @@ Kill reputation drop (`rules/reputation.py`): omniscient, delta scaled by victim
 
 - Requires `.env` with `OPENROUTER_API_KEY` for LLM features (only if NPCs use `ai: llm`)
 - `LLM_MODEL` env var selects model (required if `OPENROUTER_API_KEY` is set, no default)
+- `DND_LLM_SESSION_LIMIT` and `DND_LLM_DAILY_LIMIT` cap LLM provider calls (in-memory counters, unset = unlimited);
+  see README `## Public demo mode`
 - `DND_LANGUAGE` env var selects game language (default: `ru`); locale files in `src/dnd_simulator/locale/`
 - `DND_WORLD_SEED` env var seeds world simulation layers; when absent, `GameService` logs the generated seed.
 - `DND_AUTOSAVE_SECONDS` env var controls periodic autosave interval (default: `120`; must be greater than `0`).

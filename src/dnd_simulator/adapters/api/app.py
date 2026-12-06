@@ -25,6 +25,7 @@ from dnd_simulator.adapters.api.routes_world import router as world_router
 from dnd_simulator.adapters.api.routes_ws import router as ws_router
 from dnd_simulator.adapters.api.schemas import FrontendErrorReport
 from dnd_simulator.i18n import set_language
+from dnd_simulator.llm.budget import LlmBudget
 from dnd_simulator.llm.client import LlmClient
 from dnd_simulator.logging_config import configure_logging
 from dnd_simulator.service import GameService
@@ -94,6 +95,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     store = JsonFileStore(_saves_dir_from_env())
 
+    llm_budget = LlmBudget.from_env(os.environ)
     llm: LlmClient | None = None
     api_key = os.getenv("OPENROUTER_API_KEY")
     if api_key:
@@ -102,7 +104,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     content_dir_env = os.getenv("DND_CONTENT_DIR")
     content_dir = Path(content_dir_env) if content_dir_env else DEFAULT_CONTENT_DIR
-    service = GameService(store=store, llm=llm, content_dir=content_dir)
+    service = GameService(store=store, llm=llm, llm_budget=llm_budget, content_dir=content_dir)
     set_service(service)
     autosave_interval = _autosave_interval_from_env()
     autosave_task = asyncio.create_task(_periodic_autosave(service, autosave_interval))

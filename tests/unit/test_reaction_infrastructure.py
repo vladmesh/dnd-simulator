@@ -142,7 +142,7 @@ class TestLlmBrainReaction:
         # Fix: MagicMock.name is special, need to set it explicitly
         mock_llm.generate_with_tools.return_value.tool_call.name = "opportunity_attack"
 
-        brain = LlmBrain(mock_llm)
+        brain = LlmBrain(mock_llm, fallback=RuleBrain())
         trigger = _leaving_reach_trigger()
         options = [_oa_option()]
 
@@ -167,7 +167,7 @@ class TestLlmBrainReaction:
             text="I'll just watch.",
         )
 
-        brain = LlmBrain(mock_llm)
+        brain = LlmBrain(mock_llm, fallback=RuleBrain())
         trigger = _leaving_reach_trigger()
         options = [_oa_option()]
 

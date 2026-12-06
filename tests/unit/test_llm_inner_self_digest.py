@@ -29,6 +29,7 @@ from dnd_simulator.layers.entities.layer import EntitiesLayer
 from dnd_simulator.layers.entities.models import Npc
 from dnd_simulator.llm.brain import LlmBrain
 from dnd_simulator.llm.inner_self_digest import JOURNAL_LIMIT, build_messages
+from dnd_simulator.rules.rule_brain import RuleBrain
 from dnd_simulator.service.brain_factory import BrainFactory
 
 
@@ -80,7 +81,7 @@ def _response(**changes: object) -> str:
 def _digest_with_response(response: object) -> tuple[Npc, FakeClient]:
     client = FakeClient(response)
     npc = _npc(
-        LlmBrain(client),  # type: ignore[arg-type]
+        LlmBrain(client, fallback=RuleBrain()),  # type: ignore[arg-type]
         InnerSelf(journal="Before.", perceived_event_buffer=[_event()]),
     )
     digest(npc, DigestBoundary.COMBAT_ENDED)
@@ -102,7 +103,7 @@ def test_valid_llm_digest_replaces_core_preserves_llm_only_buffers_and_shifts_af
         current_conversation="Talking with the mayor.",
         perceived_event_buffer=[_event(EventType.ENTITY_SAY)],
     )
-    npc = _npc(LlmBrain(client), core)  # type: ignore[arg-type]
+    npc = _npc(LlmBrain(client, fallback=RuleBrain()), core)  # type: ignore[arg-type]
 
     digest(npc, DigestBoundary.COMBAT_ENDED)
 
@@ -158,12 +159,12 @@ def test_entities_digest_uses_only_the_llm_brain_client_wired_by_brain_factory()
     client = FakeClient(_response())
     factory = BrainFactory(llm=client)  # type: ignore[arg-type]
     rule_npc = _npc(
-        factory.create(BrainType.RULE_BASED),
+        factory.create(BrainType.RULE_BASED, session_id="s1"),
         InnerSelf(journal="Before.", perceived_event_buffer=[_event()]),
         npc_id="rule-npc",
     )
     llm_npc = _npc(
-        factory.create(BrainType.LLM),
+        factory.create(BrainType.LLM, session_id="s1"),
         InnerSelf(journal="Before.", perceived_event_buffer=[_event()]),
         npc_id="llm-npc",
     )
@@ -180,7 +181,7 @@ def test_entities_digest_uses_only_the_llm_brain_client_wired_by_brain_factory()
 
 def test_dormify_absorbs_llm_client_failure_after_clearing_buffer() -> None:
     client = FakeClient(RuntimeError("offline"))
-    npc = _npc(LlmBrain(client), InnerSelf(journal="Before.", perceived_event_buffer=[_event()]))  # type: ignore[arg-type]
+    npc = _npc(LlmBrain(client, fallback=RuleBrain()), InnerSelf(journal="Before.", perceived_event_buffer=[_event()]))  # type: ignore[arg-type]
 
     dormify(npc, digest)
 

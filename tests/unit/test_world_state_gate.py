@@ -156,7 +156,7 @@ def test_llm_reaction_thought_is_written_under_world_gate() -> None:
     response.tool_call.arguments = {"target_id": "mover", "thought": "Hold the line."}
     llm.generate_with_tools.return_value = response
     reactor = Creature(id="guard", name="Guard", location_id="arena", inner_self=InnerSelf())
-    reactor.brain = LlmBrain(llm)
+    reactor.brain = LlmBrain(llm, fallback=RuleBrain())
     reactor.turn_budget = TurnBudget(actions=1, bonus_actions=0, movement_remaining=30, reaction=1)
     host = MagicMock()
     dispatcher = MagicMock()

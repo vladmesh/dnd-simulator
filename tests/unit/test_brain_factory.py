@@ -18,23 +18,23 @@ class TestBrainFactory:
 
     def test_rule_based_returns_rule_brain(self) -> None:
         factory = BrainFactory(llm=None)
-        brain = factory.create(BrainType.RULE_BASED)
+        brain = factory.create(BrainType.RULE_BASED, session_id="s1")
         assert isinstance(brain, RuleBrain)
 
     def test_llm_with_client_returns_llm_brain(self) -> None:
         mock_llm = MagicMock(spec=LlmClient)
         factory = BrainFactory(llm=mock_llm)
-        brain = factory.create(BrainType.LLM)
+        brain = factory.create(BrainType.LLM, session_id="s1")
         assert isinstance(brain, LlmBrain)
 
     def test_llm_strict_without_client_raises(self) -> None:
         factory = BrainFactory(llm=None)
         with pytest.raises(ValueError, match="LLM not configured"):
-            factory.create(BrainType.LLM, strict=True)
+            factory.create(BrainType.LLM, session_id="s1", strict=True)
 
     def test_llm_non_strict_without_client_falls_back_to_rule_brain(self) -> None:
         factory = BrainFactory(llm=None)
-        brain = factory.create(BrainType.LLM, strict=False)
+        brain = factory.create(BrainType.LLM, session_id="s1", strict=False)
         assert isinstance(brain, RuleBrain)
 
     def test_unknown_ai_type_raises_at_enum_construction(self) -> None:
