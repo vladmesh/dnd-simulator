@@ -22,7 +22,7 @@ def test_setup_config_exposes_character_creation_limits(tmp_path: Path) -> None:
     response = client.get("/api/player/setup-config")
 
     assert response.status_code == HTTPStatus.OK
-    assert response.json() == {"starting_gold": 1000, "point_buy_budget": 27}
+    assert response.json() == {"starting_gold": 1000, "point_buy_budget": 27, "public_demo": False}
 
 
 @pytest.mark.parametrize(

@@ -342,6 +342,7 @@ class PlayerStatusResponse(BaseModel):
 class SetupConfigResponse(BaseModel):
     starting_gold: int
     point_buy_budget: int
+    public_demo: bool
 
 
 class WorldStateResponse(BaseModel):

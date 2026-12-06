@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from dnd_simulator.adapters.api.deps import get_service, set_service
+from dnd_simulator.adapters.api.public_demo import MasterTokenMiddleware
 from dnd_simulator.adapters.api.routes_content import content_router
 from dnd_simulator.adapters.api.routes_player import router as player_router
 from dnd_simulator.adapters.api.routes_session import router as session_router
@@ -119,6 +120,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="D&D Simulator", version="0.1.0", lifespan=lifespan)
 app.add_middleware(I18nMiddleware)
+app.add_middleware(MasterTokenMiddleware)
 
 
 @app.exception_handler(SessionNotFoundError)

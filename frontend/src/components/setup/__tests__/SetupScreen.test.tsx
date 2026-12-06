@@ -10,9 +10,9 @@ vi.mock("@/transport/apiClient", () => ({
   api: {
     master: {
       getWorlds: vi.fn(),
-      createSession: vi.fn(),
     },
     player: {
+      createSession: vi.fn(),
       getSetupConfig: vi.fn().mockResolvedValue({
         starting_gold: 100,
         point_buy_budget: 27,
@@ -23,6 +23,7 @@ vi.mock("@/transport/apiClient", () => ({
 }))
 
 const mockApi = vi.mocked(api.master)
+const mockPlayerApi = vi.mocked(api.player)
 
 function setup() {
   mockApi.getWorlds.mockResolvedValue([
@@ -50,7 +51,7 @@ describe("SetupScreen", () => {
 
   it("picks a world and goes straight to character creation", async () => {
     const user = userEvent.setup()
-    mockApi.createSession.mockResolvedValue({ session_id: "abc-123", player_name: "", player_location: "", time: "Y1490 M6 D1 10:00" })
+    mockPlayerApi.createSession.mockResolvedValue({ session_id: "abc-123", player_name: "", player_location: "", time: "Y1490 M6 D1 10:00" })
     setup()
 
     const worldBtn = await screen.findByText("New Session")
