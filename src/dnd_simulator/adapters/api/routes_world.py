@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 
 from dnd_simulator.adapters.api.deps import get_service
+from dnd_simulator.adapters.api.public_demo import public_demo_enabled, world_allowlist
 from dnd_simulator.adapters.api.schemas import (
     AssembleWorldRequest,
     CreateWorldRequest,
@@ -52,9 +53,12 @@ def list_library_templates(layer_type: LayerType, geography: str | None = None) 
 
 @router.get("/worlds", response_model=list[WorldListItem])
 def list_worlds(lang: str = "en") -> list[WorldListItem]:
-    """List available world templates."""
+    """List available world templates; in public demo mode only the allowlisted ones, in allowlist order."""
     service = get_service()
     worlds = service.list_worlds(lang=lang)
+    if public_demo_enabled():
+        by_id = {str(w["id"]): w for w in worlds}
+        worlds = [by_id[world_id] for world_id in world_allowlist() if world_id in by_id]
     base_worlds = service.base_worlds
     return [
         WorldListItem(

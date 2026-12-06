@@ -25,7 +25,7 @@ const setLang = vi.fn<(sessionId: string, data: { lang: string }) => Promise<{ m
   Promise.resolve({ message: "ok" }),
 )
 vi.mock("@/transport/apiClient", () => ({
-  api: { master: { setLang: (sessionId: string, data: { lang: string }) => setLang(sessionId, data) } },
+  api: { player: { setLang: (sessionId: string, data: { lang: string }) => setLang(sessionId, data) } },
 }))
 
 // ---------------------------------------------------------------------------

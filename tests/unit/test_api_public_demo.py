@@ -180,3 +180,148 @@ def test_setup_config_reports_public_demo(
 
     assert response.status_code == HTTPStatus.OK
     assert response.json()["public_demo"] is expected
+
+
+def _world_read_routes() -> list[str]:
+    prefix = "/api/master/worlds/{world_id}"
+    paths: list[str] = []
+    for route in app.routes:
+        if isinstance(route, APIRoute) and "GET" in route.methods and route.path.startswith(prefix):
+            rest = route.path.removeprefix(prefix)
+            paths.append("/api/master/worlds/test_vale" + re.sub(r"\{[^}]+\}", "x", rest))
+    return paths
+
+
+WORLD_READ_ROUTES = _world_read_routes()
+
+
+def test_world_read_enumeration_finds_every_world_router() -> None:
+    assert "/api/master/worlds/test_vale" in WORLD_READ_ROUTES
+    assert "/api/master/worlds/test_vale/manifest" in WORLD_READ_ROUTES
+    assert "/api/master/worlds/test_vale/layers/x/files/x" in WORLD_READ_ROUTES
+    assert "/api/master/worlds/test_vale/entities/x/x" in WORLD_READ_ROUTES
+    assert "/api/master/worlds/test_vale/refs/x" in WORLD_READ_ROUTES
+
+
+@pytest.mark.usefixtures("public_mode")
+@pytest.mark.parametrize("authorization", [None, f"Bearer {TOKEN}"])
+@pytest.mark.parametrize("path", WORLD_READ_ROUTES)
+def test_public_mode_hides_every_world_read_outside_allowlist(
+    tmp_path: Path, path: str, authorization: str | None
+) -> None:
+    client, _ = _make_client(tmp_path)
+    headers = {"Authorization": authorization} if authorization else {}
+
+    response = client.get(path, headers=headers)
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert "'test_vale'" in response.json()["detail"]
+
+
+@pytest.mark.usefixtures("public_mode")
+@pytest.mark.parametrize("path", ["/api/master/worlds/sword_vale", "/api/master/worlds/sword_vale/manifest"])
+def test_public_mode_serves_allowlisted_world_reads(tmp_path: Path, path: str) -> None:
+    client, _ = _make_client(tmp_path)
+
+    assert client.get(path).status_code == HTTPStatus.OK
+
+
+@pytest.mark.usefixtures("public_mode")
+def test_public_mode_lists_only_default_allowlisted_world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DND_WORLD_ALLOWLIST", raising=False)
+    client, _ = _make_client(tmp_path)
+
+    response = client.get("/api/master/worlds")
+
+    assert [world["id"] for world in response.json()] == ["sword_vale"]
+
+
+@pytest.mark.usefixtures("public_mode")
+def test_public_mode_lists_allowlist_in_its_order_with_whitespace_trimmed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DND_WORLD_ALLOWLIST", " test_vale , no_such_world,sword_vale ")
+    client, _ = _make_client(tmp_path)
+
+    worlds = client.get("/api/master/worlds").json()
+    manifest = client.get("/api/master/worlds/test_vale/manifest")
+
+    assert [world["id"] for world in worlds] == ["test_vale", "sword_vale"]
+    assert manifest.status_code == HTTPStatus.OK
+
+
+@pytest.mark.usefixtures("public_mode")
+def test_public_mode_with_empty_allowlist_is_a_configuration_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DND_WORLD_ALLOWLIST", " , ")
+    client, _ = _make_client(tmp_path)
+
+    with pytest.raises(ValueError, match="DND_WORLD_ALLOWLIST names no world"):
+        client.get("/api/master/worlds")
+
+
+@pytest.mark.usefixtures("public_mode")
+@pytest.mark.parametrize(
+    ("path", "headers"),
+    [
+        ("/api/player/sessions", {}),
+        ("/api/master/sessions", {"Authorization": f"Bearer {TOKEN}"}),
+    ],
+)
+def test_public_mode_refuses_session_start_outside_allowlist(
+    tmp_path: Path, path: str, headers: dict[str, str]
+) -> None:
+    client, service = _make_client(tmp_path)
+
+    response = client.post(path, json={"world_name": "test_vale"}, headers=headers)
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert "'test_vale'" in response.json()["detail"]
+    assert service.list_sessions() == []
+
+
+def test_world_allowlist_does_not_apply_outside_public_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DND_PUBLIC_DEMO", raising=False)
+    monkeypatch.setenv("DND_WORLD_ALLOWLIST", "sword_vale")
+    client, service = _make_client(tmp_path)
+
+    worlds = client.get("/api/master/worlds").json()
+    world = client.get("/api/master/worlds/test_vale")
+    manifest = client.get("/api/master/worlds/test_vale/manifest")
+    started = client.post("/api/player/sessions", json={"world_name": "test_vale"})
+
+    assert {"sword_vale", "test_vale", "level_up_test"} <= {w["id"] for w in worlds}
+    assert world.status_code == HTTPStatus.OK
+    assert manifest.status_code == HTTPStatus.OK
+    assert started.status_code == HTTPStatus.OK
+    assert service.get_session(started.json()["session_id"]).world_name == "test_vale"
+
+
+@pytest.mark.usefixtures("public_mode")
+def test_player_lang_route_sets_session_language_without_token(tmp_path: Path) -> None:
+    client, service = _make_client(tmp_path)
+    sid = client.post("/api/player/sessions", json={"world_name": "sword_vale", "lang": "en"}).json()["session_id"]
+
+    response = client.put(f"/api/player/sessions/{sid}/lang", json={"lang": "ru"})
+
+    assert response.status_code == HTTPStatus.OK
+    assert service.get_session(sid).lang == "ru"
+
+
+def test_player_and_master_lang_routes_answer_the_same(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DND_PUBLIC_DEMO", raising=False)
+    client, service = _make_client(tmp_path)
+    english = {"world_name": "sword_vale", "lang": "en"}
+    player_sid = client.post("/api/player/sessions", json=english).json()["session_id"]
+    master_sid = client.post("/api/player/sessions", json=english).json()["session_id"]
+
+    player = client.put(f"/api/player/sessions/{player_sid}/lang", json={"lang": "ru"})
+    master = client.put(f"/api/master/sessions/{master_sid}/lang", json={"lang": "ru"})
+    missing = client.put("/api/player/sessions/no-such-session/lang", json={"lang": "ru"})
+    invalid = client.put(f"/api/player/sessions/{player_sid}/lang", json={})
+
+    assert (player.status_code, player.json()) == (master.status_code, master.json())
+    assert service.get_session(player_sid).lang == service.get_session(master_sid).lang == "ru"
+    assert missing.status_code == HTTPStatus.NOT_FOUND
+    assert invalid.status_code == HTTPStatus.UNPROCESSABLE_ENTITY

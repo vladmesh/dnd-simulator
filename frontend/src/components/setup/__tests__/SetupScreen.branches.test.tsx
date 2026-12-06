@@ -128,7 +128,7 @@ describe("SetupScreen remaining branches", () => {
     expect(screen.queryByRole("button", { name: "New Session" })).not.toBeInTheDocument()
     expect(screen.getByRole("textbox")).toBeEnabled()
     expect(screen.getByRole("button", { name: "Join" })).toBeDisabled()
-    expect(player.getSetupConfig).not.toHaveBeenCalled()
+    expect(player.getSetupConfig).toHaveBeenCalledOnce()
   })
 
   it("disables all world buttons during creation and reports a failed session request", async () => {
@@ -146,7 +146,7 @@ describe("SetupScreen remaining branches", () => {
     await act(async () => creating.reject(new Error("offline")))
     expect(await screen.findByText("Failed to create session")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Create Character" })).not.toBeInTheDocument()
-    expect(player.getSetupConfig).not.toHaveBeenCalled()
+    expect(player.getSetupConfig).toHaveBeenCalledOnce()
   })
 
   it("reloads worlds in the selected language and uses that language for the session", async () => {
@@ -194,7 +194,7 @@ describe("SetupScreen remaining branches", () => {
     localStorage.setItem("player_id:other-session", "other-player")
     const user = userEvent.setup()
     await openCharacterForm(user)
-    expect(player.getSetupConfig).toHaveBeenCalledExactlyOnceWith()
+    expect(player.getSetupConfig).toHaveBeenCalledTimes(2)
     expect(screen.getByText("Session: new-session")).toBeInTheDocument()
     expect(screen.getByText(/Remaining points/)).toHaveTextContent("Remaining points: 18 / 30")
     expect(screen.getByText("Gold:")).toHaveTextContent("Gold: 175")

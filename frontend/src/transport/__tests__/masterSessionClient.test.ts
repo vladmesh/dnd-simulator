@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/transport/requestCore"
 import { masterSessionClient as client } from "@/transport/masterSessionClient"
-import type { AdvanceTimeRequest, CreateSessionRequest, SetLangRequest } from "@/types/api"
+import type { AdvanceTimeRequest, CreateSessionRequest } from "@/types/api"
 
 function mockFetch(response: unknown) {
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => response })
@@ -18,7 +18,6 @@ afterEach(() => vi.unstubAllGlobals())
 
 const create = { world_id: "w" } as unknown as CreateSessionRequest
 const advance = { hours: 8 } as unknown as AdvanceTimeRequest
-const lang = { lang: "en" } as unknown as SetLangRequest
 
 type Case = [string, () => Promise<unknown>, string, string, unknown]
 
@@ -28,7 +27,6 @@ const cases: Case[] = [
   ["session state", () => client.getSession("s1"), "GET", "/api/master/sessions/s1", undefined],
   ["delete session", () => client.deleteSession("s1"), "DELETE", "/api/master/sessions/s1", undefined],
   ["advance time", () => client.advanceTime("s1", advance), "POST", "/api/master/sessions/s1/time/advance", advance],
-  ["set language", () => client.setLang("s1", lang), "PUT", "/api/master/sessions/s1/lang", lang],
   ["save list", () => client.getSaves("s1"), "GET", "/api/master/sessions/s1/saves", undefined],
   ["unnamed save", () => client.save("s1"), "POST", "/api/master/sessions/s1/save", undefined],
   ["named save", () => client.save("s1", "камера & ключ"), "POST", `/api/master/sessions/s1/save?name=${encodeURIComponent("камера & ключ")}`, undefined],
