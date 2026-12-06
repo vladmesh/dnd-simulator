@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { api } from "@/transport/apiClient"
-import { get, post } from "@/transport/requestCore"
+import { get, post, put } from "@/transport/requestCore"
 import type { CreatePlayerRequest, CreateSessionRequest, SessionResponse } from "@/types/api"
 import type { LevelUpRequest, PlayerStatus } from "@/types/game"
 
@@ -13,6 +13,7 @@ vi.mock("@/transport/apiClient", async () => {
 vi.mock("@/transport/requestCore", () => ({
   get: vi.fn(),
   post: vi.fn(),
+  put: vi.fn(),
 }))
 
 const status: PlayerStatus = {
@@ -171,5 +172,14 @@ describe("playerClient", () => {
       "/api/player/sessions/session-not-ready/level-up",
       {},
     )
+  })
+
+  it("puts the language to the player session language route", async () => {
+    vi.mocked(put).mockResolvedValue({ message: "ok" })
+
+    await expect(api.player.setLang("session-lang", { lang: "ru" })).resolves.toEqual({ message: "ok" })
+
+    expect(put).toHaveBeenCalledExactlyOnceWith("/api/player/sessions/session-lang/lang", { lang: "ru" })
+    expect(post).not.toHaveBeenCalled()
   })
 })

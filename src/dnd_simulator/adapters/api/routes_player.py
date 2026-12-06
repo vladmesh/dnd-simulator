@@ -7,13 +7,15 @@ from fastapi import APIRouter, HTTPException
 
 from dnd_simulator.adapters.api.deps import get_service
 from dnd_simulator.adapters.api.public_demo import public_demo_enabled
-from dnd_simulator.adapters.api.routes_session import start_session
+from dnd_simulator.adapters.api.routes_session import apply_session_lang, start_session
 from dnd_simulator.adapters.api.schemas import (
     CreatePlayerRequest,
     CreateSessionRequest,
     LevelUpRequest,
+    MessageResponse,
     PlayerStatusResponse,
     SessionResponse,
+    SetLangRequest,
     SetupConfigResponse,
 )
 from dnd_simulator.core.class_features import FightingStyle
@@ -38,6 +40,12 @@ def get_setup_config() -> SetupConfigResponse:
 def create_session(body: CreateSessionRequest) -> SessionResponse:
     """Start a new game session from a world template."""
     return start_session(body)
+
+
+@router.put("/sessions/{session_id}/lang", response_model=MessageResponse)
+def set_session_lang(session_id: str, body: SetLangRequest) -> MessageResponse:
+    """Change the session language the player's UI follows."""
+    return apply_session_lang(session_id, body)
 
 
 @router.post("/sessions/{session_id}/character", response_model=PlayerStatusResponse)

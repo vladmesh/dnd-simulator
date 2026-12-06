@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 
 from dnd_simulator.adapters.api.deps import get_service
+from dnd_simulator.adapters.api.public_demo import require_visible_world
 from dnd_simulator.adapters.api.schemas import (
     ActivationTriggerResponse,
     AdvanceTimeRequest,
@@ -52,6 +53,7 @@ def create_session(body: CreateSessionRequest) -> SessionResponse:
 
 def start_session(body: CreateSessionRequest) -> SessionResponse:
     """Start a session from a world template; shared by the master and player session routes."""
+    require_visible_world(body.world_name)
     service = get_service()
     session = service.start_game(body.world_name, lang=body.lang)
     player = session.get_player()
@@ -291,8 +293,12 @@ def advance_time(session_id: str, body: AdvanceTimeRequest) -> MessageResponse:
 @router.put("/sessions/{session_id}/lang", response_model=MessageResponse)
 def set_session_lang(session_id: str, body: SetLangRequest) -> MessageResponse:
     """Change session language (affects NPC LLM prompts and translated strings)."""
-    service = get_service()
-    session = _get_session(service, session_id)
+    return apply_session_lang(session_id, body)
+
+
+def apply_session_lang(session_id: str, body: SetLangRequest) -> MessageResponse:
+    """Set a session's language; shared by the master and player language routes."""
+    session = _get_session(get_service(), session_id)
     session.lang = body.lang
     return MessageResponse(message=_("Language set to '{}'").format(body.lang))
 

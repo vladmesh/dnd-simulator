@@ -22,7 +22,7 @@ vi.mock("../LogOverlay", () => ({ LogOverlay: () => null }))
 vi.mock("../ReactionPrompt", () => ({ ReactionPrompt: () => null }))
 
 vi.mock("@/transport/apiClient", () => ({
-  api: { master: { setLang: vi.fn() } },
+  api: { player: { setLang: vi.fn() } },
 }))
 vi.mock("@/transport/wsClient", () => ({
   wsClient: { onStatus: vi.fn(), onMessage: vi.fn(), send: vi.fn() },
@@ -87,7 +87,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
   localStorage.clear()
   await i18n.changeLanguage("en")
-  vi.mocked(api.master.setLang).mockResolvedValue({ message: "ok" })
+  vi.mocked(api.player.setLang).mockResolvedValue({ message: "ok" })
   useGameStore.setState({ ...initialState, connect, disconnect, wsStatus: "connecting" }, true)
 })
 
@@ -137,7 +137,7 @@ describe("GameScreen — previously uncovered branches", () => {
     const { unmount } = renderGame("/play")
     expect(screen.getByText("Waiting for turn...")).toBeInTheDocument()
     expect(connect).not.toHaveBeenCalled()
-    expect(api.master.setLang).not.toHaveBeenCalled()
+    expect(api.player.setLang).not.toHaveBeenCalled()
     unmount()
     expect(disconnect).not.toHaveBeenCalled()
   })
@@ -153,7 +153,7 @@ describe("GameScreen — previously uncovered branches", () => {
       ["branch-session", undefined],
       ["next-session", "next-player"],
     ])
-    expect(api.master.setLang).toHaveBeenLastCalledWith("next-session", { lang: "en" })
+    expect(api.player.setLang).toHaveBeenLastCalledWith("next-session", { lang: "en" })
     unmount()
     expect(disconnect).toHaveBeenCalledTimes(2)
   })
@@ -184,11 +184,11 @@ describe("GameScreen — previously uncovered branches", () => {
   })
 
   it("ignores a rejected language sync while the WebSocket session remains usable", async () => {
-    vi.mocked(api.master.setLang).mockRejectedValueOnce(new Error("Session is gone"))
+    vi.mocked(api.player.setLang).mockRejectedValueOnce(new Error("Session is gone"))
     useGameStore.setState({ player, wsStatus: "connected" })
     await act(async () => { renderGame() })
 
-    expect(api.master.setLang).toHaveBeenCalledExactlyOnceWith("branch-session", { lang: "en" })
+    expect(api.player.setLang).toHaveBeenCalledExactlyOnceWith("branch-session", { lang: "en" })
     expect(screen.getByText("Mira")).toBeInTheDocument()
     expect(screen.queryByText("Session is gone")).not.toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "Home" })).not.toBeInTheDocument()

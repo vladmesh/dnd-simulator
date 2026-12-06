@@ -101,7 +101,7 @@ describe("GM world requests on the wire", () => {
 })
 
 describe("GM session requests on the wire", () => {
-  it("routes session lifecycle, time, language and save operations", async () => {
+  it("routes session lifecycle, time and save operations", async () => {
     const fetchMock = mockFetch()
     const m = api.master
     const base = "/api/master/sessions"
@@ -110,7 +110,6 @@ describe("GM session requests on the wire", () => {
     await m.createSession({ world_id: "w1" } as never)
     await m.getSession("s1")
     await m.advanceTime("s1", { hours: 2 } as never)
-    await m.setLang("s1", { lang: "ru" } as never)
     await m.getSaves("s1")
     await m.save("s1")
     await m.save("s1", "before boss")
@@ -123,7 +122,6 @@ describe("GM session requests on the wire", () => {
       { method: "POST", path: base, body: { world_id: "w1" } },
       { method: "GET", path: `${base}/s1`, body: undefined },
       { method: "POST", path: `${base}/s1/time/advance`, body: { hours: 2 } },
-      { method: "PUT", path: `${base}/s1/lang`, body: { lang: "ru" } },
       { method: "GET", path: `${base}/s1/saves`, body: undefined },
       { method: "POST", path: `${base}/s1/save`, body: undefined },
       { method: "POST", path: `${base}/s1/save?name=before%20boss`, body: undefined },

@@ -71,11 +71,14 @@ Public demo mode lets strangers play without reaching the Dungeon Master tools. 
 |---|---|---|
 | `DND_PUBLIC_DEMO` | unset | `1` turns public demo mode on. Any other value, or none, leaves it off. |
 | `DND_MASTER_TOKEN` | unset | Master token. In public demo mode a master write must send `Authorization: Bearer <token>`. |
+| `DND_WORLD_ALLOWLIST` | `sword_vale` | Comma-separated world ids playable in public demo mode, surrounding whitespace trimmed. Ignored outside public demo mode. A value without any world id makes public-mode world requests fail with a server error. |
 
 In public demo mode:
 
 - Every `POST`, `PUT`, `PATCH` and `DELETE` under `/api/master/` answers `401` without a bearer token and `403` with a wrong one. With `DND_MASTER_TOKEN` unset, every such request is refused.
-- Read-only `GET` master endpoints, the player API and the game WebSocket stay open. A player starts a game through `POST /api/player/sessions`.
+- Read-only `GET` master endpoints, the player API and the game WebSocket stay open. A player starts a game through `POST /api/player/sessions` and changes its language through `PUT /api/player/sessions/{session_id}/lang`.
+- `GET /api/master/worlds` lists only the allowlisted worlds, in allowlist order. `GET /api/master/worlds/{world_id}`, every `GET` below it and every session start (`POST /api/player/sessions`, `POST /api/master/sessions`) naming a world outside the allowlist answers `404`, with or without the master token.
+- `/play` skips the world picker: it starts a session in the first allowlisted world and opens character creation.
 - `GET /api/player/setup-config` reports `public_demo: true`; the landing page hides the Dungeon Master entry and `/master` and `/master/:sessionId` redirect to `/`.
 
 The LLM budget caps provider calls in any mode. Both limits are read once at server startup (`.env` included); a value that is not a non-negative integer stops startup with an error naming the variable.

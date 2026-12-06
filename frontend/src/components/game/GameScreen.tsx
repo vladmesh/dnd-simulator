@@ -55,7 +55,7 @@ export function GameScreen() {
   const { i18n } = useTranslation()
   useEffect(() => {
     if (!sessionId) return
-    api.master.setLang(sessionId, { lang: i18n.language }).catch(() => {
+    api.player.setLang(sessionId, { lang: i18n.language }).catch(() => {
       // A gone session is handled by the WS error redirect below.
     })
   }, [sessionId, i18n.language])
