@@ -63,6 +63,21 @@ The server reads environment variables. A `.env` file in the repository root is 
 
 Saves are JSON files in `DND_SAVES_DIR` (default `saves/`).
 
+## Public demo mode
+
+Public demo mode lets strangers play without reaching the Dungeon Master tools. It is read on every request, so the variables may live in `.env`.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DND_PUBLIC_DEMO` | unset | `1` turns public demo mode on. Any other value, or none, leaves it off. |
+| `DND_MASTER_TOKEN` | unset | Master token. In public demo mode a master write must send `Authorization: Bearer <token>`. |
+
+In public demo mode:
+
+- Every `POST`, `PUT`, `PATCH` and `DELETE` under `/api/master/` answers `401` without a bearer token and `403` with a wrong one. With `DND_MASTER_TOKEN` unset, every such request is refused.
+- Read-only `GET` master endpoints, the player API and the game WebSocket stay open. A player starts a game through `POST /api/player/sessions`.
+- `GET /api/player/setup-config` reports `public_demo: true`; the landing page hides the Dungeon Master entry and `/master` and `/master/:sessionId` redirect to `/`.
+
 ## Development
 
 ```bash

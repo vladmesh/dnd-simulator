@@ -2,9 +2,11 @@ import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { LanguageToggle } from "@/components/setup/LanguageToggle"
+import { useMasterAccess } from "@/hooks/useMasterAccess"
 
 export function LandingPage() {
   const { t } = useTranslation(["common", "master"])
+  const masterAccess = useMasterAccess()
 
   return (
     <div className="dark mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center bg-background px-4 text-foreground">
@@ -20,14 +22,16 @@ export function LandingPage() {
           </Card>
         </Link>
 
-        <Link to="/master" className="no-underline">
-          <Card className="cursor-pointer transition-colors hover:bg-muted/50">
-            <CardHeader>
-              <CardTitle>{t("master:title")}</CardTitle>
-              <CardDescription>{t("master:dm_description")}</CardDescription>
-            </CardHeader>
-          </Card>
-        </Link>
+        {masterAccess === "open" && (
+          <Link to="/master" className="no-underline">
+            <Card className="cursor-pointer transition-colors hover:bg-muted/50">
+              <CardHeader>
+                <CardTitle>{t("master:title")}</CardTitle>
+                <CardDescription>{t("master:dm_description")}</CardDescription>
+              </CardHeader>
+            </Card>
+          </Link>
+        )}
       </div>
 
       <div className="mt-8">

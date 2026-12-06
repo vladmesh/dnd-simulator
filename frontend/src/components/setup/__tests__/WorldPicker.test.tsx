@@ -10,12 +10,15 @@ vi.mock("@/transport/apiClient", () => ({
   api: {
     master: {
       getWorlds: vi.fn(),
+    },
+    player: {
       createSession: vi.fn(),
     },
   },
 }))
 
 const mockApi = vi.mocked(api.master)
+const mockPlayerApi = vi.mocked(api.player)
 const originalLanguage = i18n.language
 const originalStoredLanguage = localStorage.getItem("i18n_lang")
 const worlds: WorldListItem[] = [
@@ -70,7 +73,7 @@ describe("WorldPicker", () => {
     expect(screen.queryByRole("button", { name: "New Session" })).not.toBeInTheDocument()
     expect(screen.queryByText("Moon Coast")).not.toBeInTheDocument()
     expect(screen.queryByText("No worlds available. Create one via the Master API.")).not.toBeInTheDocument()
-    expect(mockApi.createSession).not.toHaveBeenCalled()
+    expect(mockPlayerApi.createSession).not.toHaveBeenCalled()
     expect(onWorldSelected).not.toHaveBeenCalled()
 
     await act(async () => request.resolve(worlds))
@@ -97,7 +100,7 @@ describe("WorldPicker", () => {
 
     expect(await screen.findByText("No worlds available. Create one via the Master API.")).toBeInTheDocument()
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
-    expect(mockApi.createSession).not.toHaveBeenCalled()
+    expect(mockPlayerApi.createSession).not.toHaveBeenCalled()
     expect(onWorldSelected).not.toHaveBeenCalled()
   })
 
@@ -108,25 +111,25 @@ describe("WorldPicker", () => {
     expect(await screen.findByText("Failed to load worlds")).toBeInTheDocument()
     expect(screen.queryByText("No worlds available. Create one via the Master API.")).not.toBeInTheDocument()
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
-    expect(mockApi.createSession).not.toHaveBeenCalled()
+    expect(mockPlayerApi.createSession).not.toHaveBeenCalled()
     expect(onWorldSelected).not.toHaveBeenCalled()
   })
 
   it("disables every choice during creation, sends the selected id, and returns the new session id", async () => {
     const user = userEvent.setup()
     const request = deferred<SessionResponse>()
-    mockApi.createSession.mockReturnValue(request.promise)
+    mockPlayerApi.createSession.mockReturnValue(request.promise)
     const { onWorldSelected } = setup()
     const buttons = await screen.findAllByRole("button", { name: "New Session" })
 
     await user.click(buttons[1])
 
-    expect(mockApi.createSession).toHaveBeenCalledExactlyOnceWith({ world_name: "ash_desert", lang: "en" })
+    expect(mockPlayerApi.createSession).toHaveBeenCalledExactlyOnceWith({ world_name: "ash_desert", lang: "en" })
     for (const button of buttons) expect(button).toBeDisabled()
     expect(onWorldSelected).not.toHaveBeenCalled()
     await user.click(buttons[0])
     await user.click(buttons[1])
-    expect(mockApi.createSession).toHaveBeenCalledTimes(1)
+    expect(mockPlayerApi.createSession).toHaveBeenCalledTimes(1)
 
     await act(async () => request.resolve(session))
 
@@ -137,14 +140,14 @@ describe("WorldPicker", () => {
 
   it("shows a session creation error without selecting a world when creation fails", async () => {
     const user = userEvent.setup()
-    mockApi.createSession.mockRejectedValue(new Error("Session service unavailable"))
+    mockPlayerApi.createSession.mockRejectedValue(new Error("Session service unavailable"))
     const { onWorldSelected } = setup()
     const buttons = await screen.findAllByRole("button", { name: "New Session" })
 
     await user.click(buttons[0])
 
     expect(await screen.findByText("Failed to create session")).toBeInTheDocument()
-    expect(mockApi.createSession).toHaveBeenCalledExactlyOnceWith({ world_name: "moon_coast", lang: "en" })
+    expect(mockPlayerApi.createSession).toHaveBeenCalledExactlyOnceWith({ world_name: "moon_coast", lang: "en" })
     expect(screen.queryByText("Failed to load worlds")).not.toBeInTheDocument()
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
     expect(onWorldSelected).not.toHaveBeenCalled()
@@ -152,7 +155,7 @@ describe("WorldPicker", () => {
 
   it("reloads localized worlds and uses the current language when creating a session", async () => {
     const user = userEvent.setup()
-    mockApi.createSession.mockResolvedValue(session)
+    mockPlayerApi.createSession.mockResolvedValue(session)
     const { onWorldSelected } = setup()
     await screen.findByText("Moon Coast")
     mockApi.getWorlds.mockResolvedValue([
@@ -170,7 +173,7 @@ describe("WorldPicker", () => {
     expect(mockApi.getWorlds).toHaveBeenNthCalledWith(2, "ru")
     await user.click(screen.getByRole("button", { name: "Новая сессия" }))
 
-    expect(mockApi.createSession).toHaveBeenCalledExactlyOnceWith({ world_name: "moon_coast", lang: "ru" })
+    expect(mockPlayerApi.createSession).toHaveBeenCalledExactlyOnceWith({ world_name: "moon_coast", lang: "ru" })
     await waitFor(() => {
       expect(onWorldSelected).toHaveBeenCalledExactlyOnceWith(session.session_id)
     })

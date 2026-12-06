@@ -9,8 +9,8 @@ import { SetupScreen } from "../SetupScreen"
 
 vi.mock("@/transport/apiClient", () => ({
   api: {
-    master: { getWorlds: vi.fn(), createSession: vi.fn() },
-    player: { getSetupConfig: vi.fn(), createCharacter: vi.fn() },
+    master: { getWorlds: vi.fn() },
+    player: { getSetupConfig: vi.fn(), createSession: vi.fn(), createCharacter: vi.fn() },
   },
 }))
 
@@ -76,8 +76,8 @@ describe("SetupScreen remaining branches", () => {
     localStorage.clear()
     await i18n.changeLanguage("en")
     master.getWorlds.mockResolvedValue(worlds)
-    master.createSession.mockResolvedValue(session)
-    player.getSetupConfig.mockResolvedValue({ starting_gold: 175, point_buy_budget: 30 })
+    player.createSession.mockResolvedValue(session)
+    player.getSetupConfig.mockResolvedValue({ starting_gold: 175, point_buy_budget: 30, public_demo: false })
     player.createCharacter.mockResolvedValue(character)
   })
 
@@ -118,7 +118,7 @@ describe("SetupScreen remaining branches", () => {
     expect(screen.queryByRole("button", { name: "New Session" })).not.toBeInTheDocument()
     await user.type(screen.getByRole("textbox"), "existing-session")
     expect(screen.getByRole("button", { name: "Join" })).toBeEnabled()
-    expect(master.createSession).not.toHaveBeenCalled()
+    expect(player.createSession).not.toHaveBeenCalled()
   })
 
   it("shows a load error while leaving the join controls available", async () => {
@@ -133,16 +133,16 @@ describe("SetupScreen remaining branches", () => {
 
   it("disables all world buttons during creation and reports a failed session request", async () => {
     const creating = deferred<SessionResponse>()
-    master.createSession.mockReturnValue(creating.promise)
+    player.createSession.mockReturnValue(creating.promise)
     const user = userEvent.setup()
     setup()
     await user.click((await screen.findAllByRole("button", { name: "New Session" }))[1])
-    expect(master.createSession).toHaveBeenCalledExactlyOnceWith({ world_name: "desert", lang: "en" })
+    expect(player.createSession).toHaveBeenCalledExactlyOnceWith({ world_name: "desert", lang: "en" })
     for (const button of screen.getAllByRole("button", { name: "New Session" })) {
       expect(button).toBeDisabled()
       await user.click(button)
     }
-    expect(master.createSession).toHaveBeenCalledTimes(1)
+    expect(player.createSession).toHaveBeenCalledTimes(1)
     await act(async () => creating.reject(new Error("offline")))
     expect(await screen.findByText("Failed to create session")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Create Character" })).not.toBeInTheDocument()
@@ -157,7 +157,7 @@ describe("SetupScreen remaining branches", () => {
     expect(await screen.findByRole("heading", { name: "Выберите мир" })).toBeInTheDocument()
     await waitFor(() => expect(master.getWorlds).toHaveBeenLastCalledWith("ru"))
     await user.click(screen.getAllByRole("button", { name: "Новая сессия" })[0])
-    expect(master.createSession).toHaveBeenCalledExactlyOnceWith({ world_name: "forest", lang: "ru" })
+    expect(player.createSession).toHaveBeenCalledExactlyOnceWith({ world_name: "forest", lang: "ru" })
     expect(await screen.findByRole("button", { name: "Создать персонажа" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "EN" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "RU" })).not.toBeInTheDocument()
@@ -173,7 +173,7 @@ describe("SetupScreen remaining branches", () => {
     await user.click(screen.getByRole("button", { name: "Join" }))
     expect(await screen.findByRole("heading", { name: "Playing session existing-session" })).toBeInTheDocument()
     expect(localStorage.getItem("player_id:existing-session")).toBe("saved-player")
-    expect(master.createSession).not.toHaveBeenCalled()
+    expect(player.createSession).not.toHaveBeenCalled()
     expect(player.createCharacter).not.toHaveBeenCalled()
   })
 
@@ -184,7 +184,7 @@ describe("SetupScreen remaining branches", () => {
     await user.type(screen.getByRole("textbox"), "  keyboard-session  {Enter}")
     expect(await screen.findByRole("heading", { name: "Playing session keyboard-session" })).toBeInTheDocument()
     expect(localStorage.getItem("player_id:keyboard-session")).toBeNull()
-    expect(master.createSession).not.toHaveBeenCalled()
+    expect(player.createSession).not.toHaveBeenCalled()
     expect(player.createCharacter).not.toHaveBeenCalled()
   })
 

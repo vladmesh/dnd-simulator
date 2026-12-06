@@ -47,6 +47,11 @@ def list_sessions() -> list[dict[str, str]]:
 @router.post("/sessions", response_model=SessionResponse)
 def create_session(body: CreateSessionRequest) -> SessionResponse:
     """Start a new game session from a world template."""
+    return start_session(body)
+
+
+def start_session(body: CreateSessionRequest) -> SessionResponse:
+    """Start a session from a world template; shared by the master and player session routes."""
     service = get_service()
     session = service.start_game(body.world_name, lang=body.lang)
     player = session.get_player()

@@ -133,6 +133,12 @@ export interface GiveItemRequest {
 
 // --- Response models ---
 
+export interface SetupConfigResponse {
+  starting_gold: number
+  point_buy_budget: number
+  public_demo: boolean
+}
+
 export interface SessionResponse {
   session_id: string
   player_name: string

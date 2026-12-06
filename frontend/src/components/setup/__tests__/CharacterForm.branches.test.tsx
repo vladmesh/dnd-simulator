@@ -55,7 +55,7 @@ function setup() {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  mockApi.getSetupConfig.mockResolvedValue({ starting_gold: 100, point_buy_budget: 27 })
+  mockApi.getSetupConfig.mockResolvedValue({ starting_gold: 100, point_buy_budget: 27, public_demo: false })
   mockApi.createCharacter.mockResolvedValue(createdCharacter)
 })
 
@@ -72,7 +72,7 @@ describe("CharacterForm — uncovered branches", () => {
     expect(screen.getByRole("button", { name: "Create Character" })).toBeEnabled()
     expect(mockApi.getSetupConfig).toHaveBeenCalledExactlyOnceWith()
 
-    await act(async () => config.resolve({ starting_gold: 250, point_buy_budget: 13 }))
+    await act(async () => config.resolve({ starting_gold: 250, point_buy_budget: 13, public_demo: false }))
 
     expect(screen.getByText(/Gold:/)).toHaveTextContent("Gold: 250")
     expect(screen.getByText(/Remaining points:/)).toHaveTextContent("Remaining points: 1 / 13")

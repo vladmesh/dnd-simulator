@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { api } from "@/transport/apiClient"
 import { get, post } from "@/transport/requestCore"
-import type { CreatePlayerRequest } from "@/types/api"
+import type { CreatePlayerRequest, CreateSessionRequest, SessionResponse } from "@/types/api"
 import type { LevelUpRequest, PlayerStatus } from "@/types/game"
 
 // Keep the player client real; replace the facade and its network boundary.
@@ -59,6 +59,22 @@ describe("playerClient", () => {
     await expect(api.player.getSetupConfig()).rejects.toBe(error)
 
     expect(get).toHaveBeenCalledExactlyOnceWith("/api/player/setup-config")
+  })
+
+  it("posts the world and language to the player session route and returns the new session", async () => {
+    const request: CreateSessionRequest = { world_name: "sword_vale", lang: "ru" }
+    const session: SessionResponse = {
+      session_id: "session-new",
+      player_name: "",
+      player_location: "village",
+      time: "Y1490 M6 D1 10:00",
+    }
+    vi.mocked(post).mockResolvedValue(session)
+
+    await expect(api.player.createSession(request)).resolves.toEqual(session)
+
+    expect(post).toHaveBeenCalledExactlyOnceWith("/api/player/sessions", request)
+    expect(get).not.toHaveBeenCalled()
   })
 
   it("posts all character creation options to the specified session and returns its status", async () => {

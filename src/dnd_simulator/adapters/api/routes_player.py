@@ -6,10 +6,14 @@ from http import HTTPStatus
 from fastapi import APIRouter, HTTPException
 
 from dnd_simulator.adapters.api.deps import get_service
+from dnd_simulator.adapters.api.public_demo import public_demo_enabled
+from dnd_simulator.adapters.api.routes_session import start_session
 from dnd_simulator.adapters.api.schemas import (
     CreatePlayerRequest,
+    CreateSessionRequest,
     LevelUpRequest,
     PlayerStatusResponse,
+    SessionResponse,
     SetupConfigResponse,
 )
 from dnd_simulator.core.class_features import FightingStyle
@@ -26,7 +30,14 @@ def get_setup_config() -> SetupConfigResponse:
     return SetupConfigResponse(
         starting_gold=STARTING_GOLD,
         point_buy_budget=POINT_BUY_BUDGET,
+        public_demo=public_demo_enabled(),
     )
+
+
+@router.post("/sessions", response_model=SessionResponse)
+def create_session(body: CreateSessionRequest) -> SessionResponse:
+    """Start a new game session from a world template."""
+    return start_session(body)
 
 
 @router.post("/sessions/{session_id}/character", response_model=PlayerStatusResponse)

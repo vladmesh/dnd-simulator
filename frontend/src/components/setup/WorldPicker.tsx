@@ -60,7 +60,7 @@ export function WorldPicker({ onWorldSelected }: Props) {
               onClick={() => {
                 setCreating(world.id)
                 setError(null)
-                api.master
+                api.player
                   .createSession({ world_name: world.id, lang: i18n.language })
                   .then((res) => onWorldSelected(res.session_id))
                   .catch(() => {
