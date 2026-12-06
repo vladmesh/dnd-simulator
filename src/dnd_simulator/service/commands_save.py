@@ -69,7 +69,7 @@ class SaveCommands(GameServiceProtocol):
             session.world.load(save.world.to_world_dict())
 
             # Reassign brains based on restored ai_type (may differ from pre-load state)
-            self._assign_brains(self._get_entities_layer(session))
+            self._assign_brains(self._get_entities_layer(session), session_id)
 
         session.replace_world_state(restore)
 

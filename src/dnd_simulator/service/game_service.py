@@ -38,6 +38,7 @@ from dnd_simulator.layers.entities.layer import EntitiesLayer
 from dnd_simulator.layers.geography.layer import GeographyLayer
 from dnd_simulator.layers.politics.layer import PoliticsLayer
 from dnd_simulator.layers.settlements.layer import SettlementsLayer
+from dnd_simulator.llm.budget import LlmBudget
 from dnd_simulator.llm.client import LlmClient
 from dnd_simulator.storage.store import SaveStore
 
@@ -114,13 +115,14 @@ class GameService(
         store: SaveStore,
         content_dir: Path = DEFAULT_CONTENT_DIR,
         llm: LlmClient | None = None,
+        llm_budget: LlmBudget | None = None,
     ) -> None:
         self._sessions: dict[str, GameSession] = {}
         self._sessions_lock = threading.RLock()
         self._store = store
         self._content_dir = content_dir
         self._llm = llm
-        self._brain_factory = BrainFactory(llm=llm)
+        self._brain_factory = BrainFactory(llm=llm, budget=llm_budget)
 
     def start_game(self, world_name: str = "sword_vale", lang: str = "en") -> GameSession:
         """Create a new game session with a world loaded from content/worlds/<world_name>/."""
@@ -222,7 +224,7 @@ class GameService(
         )
 
         # Assign brains via factory (content_loader only parses data, not brains)
-        self._assign_brains(entities_layer)
+        self._assign_brains(entities_layer, session_id)
 
         world = World(
             layers=[geography, politics, settlements_layer, ecology_layer, entities_layer],
@@ -295,7 +297,7 @@ class GameService(
     def _get_settlements_layer(self, session: GameSession) -> SettlementsLayer:
         return session.world.get_layer(SettlementsLayer)
 
-    def _assign_brains(self, entities_layer: EntitiesLayer) -> None:
+    def _assign_brains(self, entities_layer: EntitiesLayer, session_id: str) -> None:
         """Assign brains to all creatures via BrainFactory based on ai_type.
 
         Called after world creation and after every load to ensure brains
@@ -308,11 +310,11 @@ class GameService(
 
         for entity in entities_layer._entities.values():
             if isinstance(entity, Npc):
-                entity.brain = self._brain_factory.create(entity.ai_type)
+                entity.brain = self._brain_factory.create(entity.ai_type, session_id=session_id)
             elif isinstance(entity, PlayerCharacter):
                 entity.brain = None
             elif isinstance(entity, Creature) and entity.brain is None:
-                entity.brain = self._brain_factory.create(BrainType.RULE_BASED)
+                entity.brain = self._brain_factory.create(BrainType.RULE_BASED, session_id=session_id)
             if isinstance(entity, Creature) and not isinstance(entity, PlayerCharacter) and not entity.temporary:
                 entity.inner_self = entity.inner_self or InnerSelf()
 
@@ -377,7 +379,7 @@ class GameService(
         with session.mutate_world():
             load_rng_state(session.dice_rng, save.world.dice_rng_state)
             session.world.load(save.world.to_world_dict())
-            self._assign_brains(self._get_entities_layer(session))
+            self._assign_brains(self._get_entities_layer(session), session_id)
 
         with self._sessions_lock:
             self._sessions[session_id] = session

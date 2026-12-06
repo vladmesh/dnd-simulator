@@ -13,6 +13,7 @@ from dnd_simulator.layers.entities.models import Npc
 from dnd_simulator.llm.brain import LlmBrain
 from dnd_simulator.llm.client import LlmResponse, ToolCall
 from dnd_simulator.llm.tools import build_npc_tools
+from dnd_simulator.rules.rule_brain import RuleBrain
 from dnd_simulator.rules.validation import ActionContext
 from dnd_simulator.service.action_dispatcher import create_dispatcher
 
@@ -84,7 +85,7 @@ class TestNpcTurnOrchestration:
         mock_llm = MagicMock()
         say_tc = ToolCall(id="tc_1", name="say", arguments={"text": "Привет!"})
         mock_llm.generate_with_tools.return_value = LlmResponse(text=None, tool_call=say_tc, raw_message=None)
-        npc.brain = LlmBrain(mock_llm)
+        npc.brain = LlmBrain(mock_llm, fallback=RuleBrain())
 
         emit_calls: list[Event] = []
 
@@ -103,7 +104,7 @@ class TestNpcTurnOrchestration:
         mock_llm = MagicMock()
         idle_tc = ToolCall(id="tc_1", name="idle", arguments={})
         mock_llm.generate_with_tools.return_value = LlmResponse(text=None, tool_call=idle_tc, raw_message=None)
-        npc.brain = LlmBrain(mock_llm)
+        npc.brain = LlmBrain(mock_llm, fallback=RuleBrain())
 
         emit_calls: list[Event] = []
 
@@ -120,7 +121,7 @@ class TestNpcTurnOrchestration:
         mock_llm = MagicMock()
         atk_tc = ToolCall(id="tc_1", name="attack", arguments={"target_id": "player"})
         mock_llm.generate_with_tools.return_value = LlmResponse(text=None, tool_call=atk_tc, raw_message=None)
-        npc.brain = LlmBrain(mock_llm)
+        npc.brain = LlmBrain(mock_llm, fallback=RuleBrain())
 
         emit_calls: list[Event] = []
 
@@ -143,7 +144,7 @@ class TestNpcTurnOrchestration:
             LlmResponse(text="Hmm...", tool_call=None, raw_message=None),
             LlmResponse(text=None, tool_call=idle_tc, raw_message=None),
         ]
-        npc.brain = LlmBrain(mock_llm)
+        npc.brain = LlmBrain(mock_llm, fallback=RuleBrain())
 
         _run_turn(layer, npc)
         assert mock_llm.generate_with_tools.call_count == 2
@@ -153,7 +154,7 @@ class TestNpcTurnOrchestration:
         layer = EntitiesLayer([npc])
         mock_llm = MagicMock()
         mock_llm.generate_with_tools.return_value = LlmResponse(text="I don't know", tool_call=None, raw_message=None)
-        npc.brain = LlmBrain(mock_llm)
+        npc.brain = LlmBrain(mock_llm, fallback=RuleBrain())
 
         emit_calls: list[Event] = []
 

@@ -15,7 +15,7 @@ from dnd_simulator.core.brain import Brain
 from dnd_simulator.core.models import EventType
 from dnd_simulator.core.reactions import ReactionOption, ReactionTrigger
 from dnd_simulator.i18n import _
-from dnd_simulator.llm.client import LlmClient
+from dnd_simulator.llm.budget import LlmBudgetExhaustedError, SessionLlmClient
 from dnd_simulator.llm.prompts import build_npc_combat_prompt, build_npc_system_prompt
 from dnd_simulator.llm.speech import speech_words
 from dnd_simulator.llm.tools import build_npc_combat_tools, build_npc_tools, get_reaction_tools, get_tools
@@ -50,13 +50,17 @@ class ToolCallResolution:
 
 
 class LlmBrain(Brain):
-    """Brain that uses an LLM to decide NPC actions via tool use."""
+    """Brain that uses an LLM to decide NPC actions via tool use.
 
-    def __init__(self, llm: LlmClient) -> None:
+    A call the LLM budget refuses is decided by *fallback* instead.
+    """
+
+    def __init__(self, llm: SessionLlmClient, fallback: Brain) -> None:
         self._llm = llm
+        self._fallback = fallback
 
     @property
-    def llm(self) -> LlmClient:
+    def llm(self) -> SessionLlmClient:
         """The client shared by this brain's decisions and experience digest."""
         return self._llm
 
@@ -121,6 +125,8 @@ class LlmBrain(Brain):
         for _attempt in range(_MAX_RETRIES):
             try:
                 response = self._llm.generate_with_tools(messages, tools)
+            except LlmBudgetExhaustedError:
+                return self._fallback.choose_action(creature, awareness, events)
             except Exception as error:
                 logger.warning("llm_decision_failed", reason=str(error) or type(error).__name__)
                 return Action(name=ActionType.IDLE)
@@ -161,6 +167,8 @@ class LlmBrain(Brain):
 
         try:
             response = self._llm.generate_with_tools(messages, tools)
+        except LlmBudgetExhaustedError:
+            return self._fallback.choose_reaction(creature, trigger, options)
         except Exception as error:
             logger.warning("llm_reaction_failed", reason=str(error) or type(error).__name__)
             return SKIP

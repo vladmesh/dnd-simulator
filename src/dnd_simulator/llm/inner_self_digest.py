@@ -27,7 +27,7 @@ from dnd_simulator.core.inner_self import (
 from dnd_simulator.llm.speech import speech_words
 
 if TYPE_CHECKING:
-    from dnd_simulator.llm.client import LlmClient
+    from dnd_simulator.llm.budget import SessionLlmClient
 
 JOURNAL_LIMIT = 300
 LLM_DIGEST_TIMEOUT_SECONDS = 20.0
@@ -52,7 +52,7 @@ class LlmDigest:
 
 
 def digest_with_llm(
-    llm: LlmClient,
+    llm: SessionLlmClient,
     core_before: InnerSelf,
     events: list[BufferedPerceivedEvent],
     boundary: str,

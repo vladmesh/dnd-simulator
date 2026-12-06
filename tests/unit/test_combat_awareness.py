@@ -34,6 +34,7 @@ from dnd_simulator.llm.client import LlmResponse, ToolCall
 from dnd_simulator.llm.prompts import build_npc_combat_prompt
 from dnd_simulator.llm.tools import build_npc_combat_tools
 from dnd_simulator.rules.handlers import handle_attack, handle_dodge, handle_flee
+from dnd_simulator.rules.rule_brain import RuleBrain
 from dnd_simulator.rules.validation import ActionContext
 
 _STUB_WORLD = cast(World, MagicMock(spec=World))
@@ -439,7 +440,7 @@ class TestNpcCombatTurn:
         mock_llm = MagicMock()
         atk_tc = ToolCall(id="tc_1", name="attack", arguments={"target_id": "p1", "description": "Бью кинжалом!"})
         mock_llm.generate_with_tools.return_value = LlmResponse(text=None, tool_call=atk_tc, raw_message=None)
-        npc.brain = LlmBrain(mock_llm)
+        npc.brain = LlmBrain(mock_llm, fallback=RuleBrain())
 
         emit_calls: list[Event] = []
 
@@ -468,7 +469,7 @@ class TestNpcCombatTurn:
         mock_llm = MagicMock()
         dodge_tc = ToolCall(id="tc_1", name="dodge", arguments={"description": "Прячусь за щит"})
         mock_llm.generate_with_tools.return_value = LlmResponse(text=None, tool_call=dodge_tc, raw_message=None)
-        npc.brain = LlmBrain(mock_llm)
+        npc.brain = LlmBrain(mock_llm, fallback=RuleBrain())
 
         emit_calls: list[Event] = []
 
@@ -492,7 +493,7 @@ class TestNpcCombatTurn:
         mock_llm = MagicMock()
         flee_tc = ToolCall(id="tc_1", name="flee", arguments={"description": "Бегу к двери!"})
         mock_llm.generate_with_tools.return_value = LlmResponse(text=None, tool_call=flee_tc, raw_message=None)
-        npc.brain = LlmBrain(mock_llm)
+        npc.brain = LlmBrain(mock_llm, fallback=RuleBrain())
 
         emit_calls: list[Event] = []
 
@@ -516,7 +517,7 @@ class TestNpcCombatTurn:
         mock_llm = MagicMock()
         idle_tc = ToolCall(id="tc_1", name="idle", arguments={})
         mock_llm.generate_with_tools.return_value = LlmResponse(text=None, tool_call=idle_tc, raw_message=None)
-        npc.brain = LlmBrain(mock_llm)
+        npc.brain = LlmBrain(mock_llm, fallback=RuleBrain())
 
         time = GameDateTime(hour=12)
         awareness = layer.build_awareness(npc, time, _noop_query_fn)

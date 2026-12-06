@@ -78,6 +78,15 @@ In public demo mode:
 - Read-only `GET` master endpoints, the player API and the game WebSocket stay open. A player starts a game through `POST /api/player/sessions`.
 - `GET /api/player/setup-config` reports `public_demo: true`; the landing page hides the Dungeon Master entry and `/master` and `/master/:sessionId` redirect to `/`.
 
+The LLM budget caps provider calls in any mode. Both limits are read once at server startup (`.env` included); a value that is not a non-negative integer stops startup with an error naming the variable.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DND_LLM_SESSION_LIMIT` | unset (unlimited) | Provider calls one game session may make. |
+| `DND_LLM_DAILY_LIMIT` | unset (unlimited) | Provider calls per UTC day across all sessions of the server process. |
+
+Every provider call counts: NPC decisions, reactions, each retry of a decision, and inner-self digests. Once a limit is used up, `ai: llm` NPCs decide and react with the rule-based brain and digests keep the rule-derived result, so play continues; the server logs `llm_budget_exhausted` with `limit` set to `session` or `daily`. The counters live in memory only: a server restart resets both, and the daily counter also resets when the UTC date changes. Without `OPENROUTER_API_KEY` every `ai: llm` NPC is rule-based.
+
 ## Development
 
 ```bash

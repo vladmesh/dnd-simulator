@@ -97,7 +97,7 @@ def test_service_core_attachment_excludes_player_and_temporary_creatures(tmp_pat
     for entity in (player, temporary, persistent):
         layer.add_entity(entity)
 
-    service._assign_brains(layer)
+    service._assign_brains(layer, "s1")
 
     assert player.inner_self is None
     assert temporary.inner_self is None

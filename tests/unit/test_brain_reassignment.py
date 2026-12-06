@@ -36,7 +36,7 @@ class TestBrainSwitchPreservedAfterLoad:
         reassign brains — brain should match the saved ai_type, not the template default."""
         npc = _make_npc(ai_type=BrainType.RULE_BASED)
         factory = BrainFactory(llm=None)
-        npc.brain = factory.create(BrainType.RULE_BASED)
+        npc.brain = factory.create(BrainType.RULE_BASED, session_id="s1")
 
         # Switch ai_type (simulating PUT /creatures/:id/brain)
         npc.ai_type = BrainType.LLM
@@ -46,7 +46,7 @@ class TestBrainSwitchPreservedAfterLoad:
 
         # Fresh layer with template NPC (default ai_type)
         fresh_npc = _make_npc(ai_type=BrainType.RULE_BASED)
-        fresh_npc.brain = factory.create(BrainType.RULE_BASED)
+        fresh_npc.brain = factory.create(BrainType.RULE_BASED, session_id="s1")
         fresh_layer = EntitiesLayer(entities=[fresh_npc])
         fresh_layer.load_state(state)
 
@@ -58,7 +58,7 @@ class TestBrainSwitchPreservedAfterLoad:
         # Reassign brains based on current ai_type
         for entity in fresh_layer._entities.values():
             if isinstance(entity, Npc):
-                entity.brain = factory.create(entity.ai_type)
+                entity.brain = factory.create(entity.ai_type, session_id="s1")
 
         # Brain should now match ai_type (RuleBrain fallback since no LLM configured)
         assert restored.brain is not None
@@ -89,7 +89,7 @@ class TestSpawnedCreatureGetsBrainAfterLoad:
         factory = BrainFactory(llm=None)
         for entity in fresh_layer._entities.values():
             if isinstance(entity, Npc):
-                entity.brain = factory.create(entity.ai_type)
+                entity.brain = factory.create(entity.ai_type, session_id="s1")
 
         assert spawned.brain is not None
 
@@ -122,7 +122,7 @@ class TestSpawnedCreatureGetsBrainAfterLoad:
         for entity in fresh_layer._entities.values():
             if isinstance(entity, Creature) and entity.brain is None:
                 ai_type = entity.ai_type if isinstance(entity, Npc) else BrainType.RULE_BASED
-                entity.brain = factory.create(ai_type)
+                entity.brain = factory.create(ai_type, session_id="s1")
 
         assert wolf.brain is not None
 
@@ -138,7 +138,7 @@ class TestBrainReassignmentIdempotent:
         for _ in range(2):
             for entity in layer._entities.values():
                 if isinstance(entity, Npc):
-                    entity.brain = factory.create(entity.ai_type)
+                    entity.brain = factory.create(entity.ai_type, session_id="s1")
 
         restored = layer.get_entity("guard")
         assert isinstance(restored, Npc)
@@ -162,7 +162,7 @@ class TestBrainFactoryCallsTracked:
 
         for entity in fresh_layer._entities.values():
             if isinstance(entity, Npc):
-                entity.brain = factory.create(entity.ai_type)
+                entity.brain = factory.create(entity.ai_type, session_id="s1")
 
         # Factory must have been called with "llm" (from save), not "rule_based" (template)
-        mock_create.assert_called_once_with(BrainType.LLM)
+        mock_create.assert_called_once_with(BrainType.LLM, session_id="s1")

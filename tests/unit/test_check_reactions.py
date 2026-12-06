@@ -111,7 +111,7 @@ class TestCheckReactions:
         llm = MagicMock()
         llm.generate_with_tools.return_value = response
         reactor = Npc(id="guard", name="Guard", location_id="arena")
-        reactor.brain = LlmBrain(llm)
+        reactor.brain = LlmBrain(llm, fallback=RuleBrain())
         reactor.turn_budget = TurnBudget(actions=1, bonus_actions=0, movement_remaining=30, reaction=1)
         mover = _creature("mover")
         rnd = _make_round([reactor, mover])

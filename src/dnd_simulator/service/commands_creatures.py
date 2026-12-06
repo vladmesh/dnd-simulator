@@ -207,9 +207,11 @@ class CreatureCommands(GameServiceProtocol):
         from dnd_simulator.layers.entities.models import Npc
 
         if isinstance(entity, Npc):
-            entity.brain = self._brain_factory.create(entity.ai_type)
+            entity.brain = self._brain_factory.create(entity.ai_type, session_id=session_id)
         elif isinstance(entity, Creature):
-            entity.brain = self._brain_factory.create(BrainType(data.get("ai", BrainType.RULE_BASED.value)))
+            entity.brain = self._brain_factory.create(
+                BrainType(data.get("ai", BrainType.RULE_BASED.value)), session_id=session_id
+            )
             if not isinstance(entity, PlayerCharacter) and not entity.temporary:
                 entity.inner_self = entity.inner_self or InnerSelf()
         with session.mutate_world():
@@ -353,7 +355,7 @@ class CreatureCommands(GameServiceProtocol):
         entity = self._get_entities_layer(session).get_entity(entity_id)
         if entity is None or not isinstance(entity, Creature):
             raise ValueError(f"Creature '{entity_id}' not found")
-        entity.brain = self._brain_factory.create(brain_type)
+        entity.brain = self._brain_factory.create(brain_type, session_id=session_id)
         if not isinstance(entity, PlayerCharacter) and not entity.temporary:
             entity.inner_self = entity.inner_self or InnerSelf()
         actual_type = BrainType.LLM if isinstance(entity.brain, LlmBrain) else BrainType.RULE_BASED
