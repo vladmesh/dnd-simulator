@@ -311,14 +311,17 @@ def test_player_lang_route_sets_session_language_without_token(tmp_path: Path) -
 
 def test_player_and_master_lang_routes_answer_the_same(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("DND_PUBLIC_DEMO", raising=False)
-    client, _ = _make_client(tmp_path)
-    sid = client.post("/api/player/sessions", json={"world_name": "sword_vale", "lang": "en"}).json()["session_id"]
+    client, service = _make_client(tmp_path)
+    english = {"world_name": "sword_vale", "lang": "en"}
+    player_sid = client.post("/api/player/sessions", json=english).json()["session_id"]
+    master_sid = client.post("/api/player/sessions", json=english).json()["session_id"]
 
-    player = client.put(f"/api/player/sessions/{sid}/lang", json={"lang": "ru"})
-    master = client.put(f"/api/master/sessions/{sid}/lang", json={"lang": "ru"})
+    player = client.put(f"/api/player/sessions/{player_sid}/lang", json={"lang": "ru"})
+    master = client.put(f"/api/master/sessions/{master_sid}/lang", json={"lang": "ru"})
     missing = client.put("/api/player/sessions/no-such-session/lang", json={"lang": "ru"})
-    invalid = client.put(f"/api/player/sessions/{sid}/lang", json={})
+    invalid = client.put(f"/api/player/sessions/{player_sid}/lang", json={})
 
     assert (player.status_code, player.json()) == (master.status_code, master.json())
+    assert service.get_session(player_sid).lang == service.get_session(master_sid).lang == "ru"
     assert missing.status_code == HTTPStatus.NOT_FOUND
     assert invalid.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
