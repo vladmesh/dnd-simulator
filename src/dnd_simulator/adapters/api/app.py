@@ -100,7 +100,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     api_key = os.getenv("OPENROUTER_API_KEY")
     if api_key:
         model = os.environ["LLM_MODEL"]  # no default — must be set explicitly
-        llm = LlmClient(api_key=api_key, model=model)
+        base_url = os.getenv("LLM_BASE_URL")  # any OpenAI-compatible endpoint
+        if base_url:
+            llm = LlmClient(api_key=api_key, model=model, base_url=base_url)
+        else:
+            llm = LlmClient(api_key=api_key, model=model)
 
     content_dir_env = os.getenv("DND_CONTENT_DIR")
     content_dir = Path(content_dir_env) if content_dir_env else DEFAULT_CONTENT_DIR

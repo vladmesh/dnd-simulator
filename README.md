@@ -48,6 +48,7 @@ The server reads environment variables. A `.env` file in the repository root is 
 |---|---|---|
 | `OPENROUTER_API_KEY` | — | Enables LLM-driven NPCs (`ai: llm` in content). Without it every NPC uses the rule-based brain. |
 | `LLM_MODEL` | — | OpenRouter model id. Required when `OPENROUTER_API_KEY` is set. |
+| `LLM_BASE_URL` | OpenRouter | Any OpenAI-compatible endpoint (e.g. a local gateway); the key goes in `OPENROUTER_API_KEY`. |
 | `DND_LANGUAGE` | `ru` | Default game language (`ru` or `en`). |
 | `DND_CONTENT_DIR` | `content/` | Directory with worlds, library templates and catalogs. |
 | `DND_SAVES_DIR` | `saves/` | Directory for session autosaves and named saves (JSON). |
